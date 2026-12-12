@@ -125,7 +125,6 @@ def youtube_update_playlist(
 
     playlist = items[0]
     snippet = playlist["snippet"]
-    status = playlist.get("status", {})
 
     if title is not None:
         snippet["title"] = title

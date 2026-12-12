@@ -63,3 +63,47 @@ def test_write_functions_remain_importable():
     assert callable(youtube_create_playlist)
     assert callable(youtube_post_comment)
     assert callable(youtube_reporting_create_job)
+
+
+def test_write_tool_rejects_missing_scopes_without_starting_oauth(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from youtube_mcp.auth import READONLY_SCOPES
+    from youtube_mcp.server import auth, write_tool
+
+    called = False
+
+    @write_tool("publishing")
+    def sample_write_tool():
+        nonlocal called
+        called = True
+        return {"ok": True}
+
+    monkeypatch.setattr(auth, "_credentials", SimpleNamespace(scopes=READONLY_SCOPES))
+    with patch("youtube_mcp.auth.InstalledAppFlow.from_client_secrets_file") as flow:
+        result = sample_write_tool()
+
+    assert result["error"].startswith("Write group 'publishing' requires missing scope")
+    assert "youtube" in result["error"]
+    assert called is False
+    flow.assert_not_called()
+
+
+def test_write_tool_runs_when_required_scopes_are_granted(monkeypatch):
+    from types import SimpleNamespace
+
+    from youtube_mcp.auth import resolve_scopes
+    from youtube_mcp.server import auth, write_tool
+
+    @write_tool("publishing")
+    def sample_write_tool():
+        return {"ok": True}
+
+    monkeypatch.setattr(
+        auth,
+        "_credentials",
+        SimpleNamespace(scopes=resolve_scopes(["publishing"])),
+    )
+
+    assert sample_write_tool() == {"ok": True}

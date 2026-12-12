@@ -93,6 +93,6 @@ A arquitetura multi-canal adotará como base o desenho do [PR #19](https://githu
 
 | # | Plano | Escopo | Status |
 | --- | --- | --- | --- |
-| 1 | [1-readonly-and-write-groups.plan.md](./1-readonly-and-write-groups.plan.md) | Escopos OAuth readonly por padrão, `YOUTUBE_MCP_WRITE_GROUPS`, registro condicional de tools de escrita e validação de escopo em runtime | a implementar |
+| 1 | [1-readonly-and-write-groups.plan.md](./1-readonly-and-write-groups.plan.md) | Escopos OAuth readonly por padrão, `YOUTUBE_MCP_WRITE_GROUPS`, registro condicional de tools de escrita e validação de escopo em runtime | concluído |
 | 2 | [2-multi-channel-auth-and-cli.plan.md](./2-multi-channel-auth-and-cli.plan.md) | `accounts.py`, armazenamento por canal, CLI `login`/`channels`/`logout`, wrapper com `contextvar` no `server.py` e tool `youtube_list_channels` | a implementar |
 | 3 | [3-compare-channels-tool.plan.md](./3-compare-channels-tool.plan.md) | Tool `youtube_compare_channels` (Data API v3 + Analytics API lado a lado) e testes unitários de integração multi-canal | a implementar |

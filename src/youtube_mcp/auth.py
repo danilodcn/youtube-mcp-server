@@ -137,6 +137,28 @@ class YouTubeAuth:
         granted = set(creds.scopes or [])
         return set(self.scopes).issubset(granted)
 
+    def require_write_group(self, group: str):
+        """Raise AuthError when the cached credential lacks a group's scopes."""
+        groups = parse_write_groups(group)
+        if len(groups) != 1:
+            raise ValueError("Exactly one write group is required")
+        selected_group = groups[0]
+        if selected_group == "all":
+            required_scopes = resolve_scopes(["all"])[len(READONLY_SCOPES) :]
+        else:
+            required_scopes = WRITE_GROUP_SCOPES[selected_group]
+        creds = self._credentials
+        if creds is None:
+            creds = self._load_token()
+        granted_scopes = set(creds.scopes or []) if creds is not None else set()
+        missing_scopes = sorted(set(required_scopes) - granted_scopes)
+        if missing_scopes:
+            missing = ", ".join(missing_scopes)
+            raise AuthError(
+                f"Write group '{selected_group}' requires missing scope(s): {missing}. "
+                "Run login with the requested write groups to grant them."
+            )
+
     def _invalidate_token_file(self):
         """Remove stale token so a fresh OAuth flow can overwrite it."""
         try:

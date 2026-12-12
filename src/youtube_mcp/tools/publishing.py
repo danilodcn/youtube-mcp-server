@@ -4,7 +4,7 @@ import os
 
 from googleapiclient.http import MediaFileUpload
 
-from youtube_mcp.server import auth, mcp, quota, write_tool
+from youtube_mcp.server import auth, quota, write_tool
 
 
 @write_tool("publishing")
@@ -94,8 +94,11 @@ def youtube_update_video(
         tags: New tags (replaces existing tags)
         category_id: New category ID
         privacy_status: "private", "public", or "unlisted"
-        publish_at: ISO 8601 datetime to schedule publishing (requires privacy_status="private" — either passed explicitly here or already set on the video).
-        made_for_kids: COPPA self-declaration. Pass True/False to set selfDeclaredMadeForKids. Videos that were uploaded without this declaration cannot be published until it is set.
+        publish_at: ISO 8601 datetime to schedule publishing. Requires
+            privacy_status="private", either passed here or already set on the video.
+        made_for_kids: COPPA self-declaration. Pass True/False to set
+            selfDeclaredMadeForKids. Videos without this declaration cannot be
+            published until it is set.
     """
     quota.consume("list")
     youtube = auth.build_youtube_service()

@@ -58,12 +58,12 @@ Arquivos:
 - Alterar: `tests/test_write_groups.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_write_groups.py` verificando:
+- [x] Escrever testes em `tests/test_write_groups.py` verificando:
   - Quando `write_tool("publishing")` é executada e o token atual só possui `READONLY_SCOPES`, retorna `{"error": ...}` indicando o grupo/escopo ausente e NÃO chama `InstalledAppFlow`.
   - Quando o token possui os escopos exigidos pelo grupo, a tool executa normalmente.
-- [ ] Rodar `uv run --extra dev pytest tests/test_write_groups.py` e ver falhar.
-- [ ] Adicionar método `auth.require_write_group(group)` em `src/youtube_mcp/auth.py` (lançando `AuthError` se o token ativo não cobrir `WRITE_GROUP_SCOPES[group]`) e chamá-lo no wrapper de `write_tool(group)` em `src/youtube_mcp/server.py`.
-- [ ] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `feat: enforce per-token write scopes at runtime`
+- [x] Rodar `uv run --extra dev pytest tests/test_write_groups.py` e ver falhar.
+- [x] Adicionar método `auth.require_write_group(group)` em `src/youtube_mcp/auth.py` (lançando `AuthError` se o token ativo não cobrir `WRITE_GROUP_SCOPES[group]`) e chamá-lo no wrapper de `write_tool(group)` em `src/youtube_mcp/server.py`.
+- [x] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
+- [x] Commit: `feat: enforce per-token write scopes at runtime`
 
 ## Divergências

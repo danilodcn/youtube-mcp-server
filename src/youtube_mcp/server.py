@@ -1,10 +1,11 @@
 """YouTube MCP Server — FastMCP entry point."""
 
 import os
+from functools import wraps
 
 from mcp.server.fastmcp import FastMCP
 
-from youtube_mcp.auth import YouTubeAuth, parse_write_groups
+from youtube_mcp.auth import AuthError, YouTubeAuth, parse_write_groups
 from youtube_mcp.utils.quota import QuotaTracker
 
 mcp = FastMCP(
@@ -25,8 +26,17 @@ _WRITE_TOOLS = {}
 def write_tool(group: str):
     """Mark a function as an MCP tool enabled by a write group."""
     def register(function):
-        _WRITE_TOOLS[function.__name__] = (group, function)
-        return function
+        @wraps(function)
+        def guarded(*args, **kwargs):
+            tool_auth = function.__globals__.get("auth", auth)
+            try:
+                tool_auth.require_write_group(group)
+            except AuthError as error:
+                return {"error": str(error)}
+            return function(*args, **kwargs)
+
+        _WRITE_TOOLS[function.__name__] = (group, guarded)
+        return guarded
 
     return register
 
@@ -71,15 +81,16 @@ def youtube_auth_status() -> dict:
 # --- Register tool modules ---
 # Import tool modules so their @mcp.tool() decorators run
 
-from youtube_mcp.tools import channel  # noqa: E402, F401
-from youtube_mcp.tools import search  # noqa: E402, F401
-from youtube_mcp.tools import transcripts  # noqa: E402, F401
-from youtube_mcp.tools import analytics  # noqa: E402, F401
-from youtube_mcp.tools import publishing  # noqa: E402, F401
-from youtube_mcp.tools import playlists  # noqa: E402, F401
-from youtube_mcp.tools import comments  # noqa: E402, F401
-from youtube_mcp.tools import reporting  # noqa: E402, F401
-
+from youtube_mcp.tools import (  # noqa: E402
+    analytics,  # noqa: F401
+    channel,  # noqa: F401
+    comments,  # noqa: F401
+    playlists,  # noqa: F401
+    publishing,  # noqa: F401
+    reporting,  # noqa: F401
+    search,  # noqa: F401
+    transcripts,  # noqa: F401
+)
 
 register_write_tools(mcp, os.environ.get("YOUTUBE_MCP_WRITE_GROUPS", ""))
 
