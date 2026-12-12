@@ -20,14 +20,14 @@ Arquivos:
 - Alterar: `tests/test_auth.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_auth.py` verificando:
+- [x] Escrever testes em `tests/test_auth.py` verificando:
   - `READONLY_SCOPES` contém exatamente `youtube.readonly`, `youtube.force-ssl`, `yt-analytics.readonly`, `yt-analytics-monetary.readonly`.
   - `resolve_scopes(write_groups)` sem grupos retorna apenas `READONLY_SCOPES`; com `["playlists"]` adiciona `youtube`; com `["publishing"]` adiciona `youtube` e `youtube.upload`; com `["reporting"]` não adiciona escopos extras (lista vazia em `WRITE_GROUP_SCOPES["reporting"]`); com `["all"]` adiciona todos os escopos de escrita; ignora espaços/case e rejeita grupos inválidos com `ValueError`.
   - `YouTubeAuth` aceita `write_groups` (padrão vazio = readonly) e `_has_required_scopes` verifica contra os escopos resolvidos da instância (não mais uma lista fixa de escrita).
-- [ ] Rodar `uv run --extra dev pytest tests/test_auth.py` e ver os novos testes falharem.
-- [ ] Implementar `READONLY_SCOPES`, `WRITE_GROUP_SCOPES`, `VALID_WRITE_GROUPS`, `parse_write_groups(raw)` e `resolve_scopes(write_groups)` em `src/youtube_mcp/auth.py`, atualizando `YouTubeAuth` para usar escopos resolvidos (mantendo `SCOPES = READONLY_SCOPES` para compatibilidade).
-- [ ] Rodar `uv run --extra dev pytest tests/test_auth.py` e `uv run --extra dev ruff check src/youtube_mcp/auth.py tests/test_auth.py`.
-- [ ] Commit: `feat: default to readonly oauth scopes with optional write groups`
+- [x] Rodar `uv run --extra dev pytest tests/test_auth.py` e ver os novos testes falharem.
+- [x] Implementar `READONLY_SCOPES`, `WRITE_GROUP_SCOPES`, `VALID_WRITE_GROUPS`, `parse_write_groups(raw)` e `resolve_scopes(write_groups)` em `src/youtube_mcp/auth.py`, atualizando `YouTubeAuth` para usar escopos resolvidos (mantendo `SCOPES = READONLY_SCOPES` para compatibilidade).
+- [x] Rodar `uv run --extra dev pytest tests/test_auth.py` e `uv run --extra dev ruff check src/youtube_mcp/auth.py tests/test_auth.py`.
+- [x] Commit: `feat: default to readonly oauth scopes with optional write groups`
 
 ### 2. Registro condicional de tools de escrita via `YOUTUBE_MCP_WRITE_GROUPS`
 

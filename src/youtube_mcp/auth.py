@@ -4,7 +4,6 @@ Users must provide their own client_secret.json from their Google Cloud project.
 On first use, a browser-based OAuth consent flow runs and stores the token locally.
 """
 
-import json
 import os
 from pathlib import Path
 
@@ -13,18 +12,60 @@ from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
 
-# All scopes we need across all phases
-SCOPES = [
+READONLY_SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
-    "https://www.googleapis.com/auth/youtube",
-    "https://www.googleapis.com/auth/youtube.upload",
-    # Required by the comment endpoints (commentThreads.list/insert,
-    # comments.insert). Without it, youtube_list_comments / youtube_post_comment
-    # / youtube_reply_to_comment fail with HTTP 403 insufficientPermissions.
     "https://www.googleapis.com/auth/youtube.force-ssl",
     "https://www.googleapis.com/auth/yt-analytics.readonly",
     "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
 ]
+WRITE_GROUP_SCOPES = {
+    "publishing": [
+        "https://www.googleapis.com/auth/youtube",
+        "https://www.googleapis.com/auth/youtube.upload",
+    ],
+    "playlists": ["https://www.googleapis.com/auth/youtube"],
+    "comments": ["https://www.googleapis.com/auth/youtube"],
+    "reporting": [],
+}
+VALID_WRITE_GROUPS = frozenset(WRITE_GROUP_SCOPES)
+SCOPES = READONLY_SCOPES
+
+
+def parse_write_groups(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    """Normalize write groups and reject names outside the supported set."""
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        groups = raw.split(",")
+    else:
+        groups = [group for value in raw for group in value.split(",")]
+    normalized = [group.strip().lower() for group in groups if group.strip()]
+    if "all" in normalized:
+        if len(normalized) != 1:
+            raise ValueError("'all' cannot be combined with other write groups")
+        return ["all"]
+    invalid = set(normalized) - VALID_WRITE_GROUPS
+    if invalid:
+        raise ValueError(f"Invalid write group(s): {', '.join(sorted(invalid))}")
+    return list(dict.fromkeys(normalized))
+
+
+def resolve_scopes(write_groups: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    """Return readonly scopes plus the scopes needed by selected write groups."""
+    groups = parse_write_groups(write_groups)
+    if groups == ["all"]:
+        extra_scopes = sorted(
+            {scope for scopes in WRITE_GROUP_SCOPES.values() for scope in scopes}
+        )
+    else:
+        extra_scopes = list(
+            dict.fromkeys(
+                scope
+                for group in groups
+                for scope in WRITE_GROUP_SCOPES[group]
+            )
+        )
+    return READONLY_SCOPES + extra_scopes
 
 DEFAULT_CONFIG_DIR = Path.home() / ".youtube-mcp"
 TOKEN_FILE = "token.json"
@@ -42,8 +83,11 @@ class YouTubeAuth:
         client_secret_path: str | Path | None = None,
         config_dir: str | Path | None = None,
         api_key: str | None = None,
+        write_groups: str | list[str] | tuple[str, ...] | None = None,
     ):
         self.config_dir = Path(config_dir) if config_dir else DEFAULT_CONFIG_DIR
+        self.write_groups = parse_write_groups(write_groups)
+        self.scopes = resolve_scopes(self.write_groups)
         self.token_path = self.config_dir / TOKEN_FILE
         self._credentials: Credentials | None = None
 
@@ -80,8 +124,7 @@ class YouTubeAuth:
         self.config_dir.mkdir(parents=True, exist_ok=True)
         self.token_path.write_text(creds.to_json())
 
-    @staticmethod
-    def _has_required_scopes(creds: Credentials | None) -> bool:
+    def _has_required_scopes(self, creds: Credentials | None) -> bool:
         """Return True if the cached credential covers every scope in SCOPES.
 
         google-auth's `creds.valid` only reflects token expiry, not scope
@@ -92,7 +135,7 @@ class YouTubeAuth:
         if creds is None:
             return False
         granted = set(creds.scopes or [])
-        return set(SCOPES).issubset(granted)
+        return set(self.scopes).issubset(granted)
 
     def _invalidate_token_file(self):
         """Remove stale token so a fresh OAuth flow can overwrite it."""
@@ -139,7 +182,7 @@ class YouTubeAuth:
 
         try:
             flow = InstalledAppFlow.from_client_secrets_file(
-                str(self.client_secret_path), SCOPES
+                str(self.client_secret_path), self.scopes
             )
             creds = flow.run_local_server(port=0)
             self._save_token(creds)

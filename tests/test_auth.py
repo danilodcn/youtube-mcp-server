@@ -172,3 +172,58 @@ class TestCachedTokenScopeValidation:
 
         assert result.valid
         assert yt_auth._has_required_scopes(result)
+
+
+def test_readonly_scopes_are_the_default_scope_set():
+    from youtube_mcp.auth import READONLY_SCOPES
+
+    assert READONLY_SCOPES == [
+        "https://www.googleapis.com/auth/youtube.readonly",
+        "https://www.googleapis.com/auth/youtube.force-ssl",
+        "https://www.googleapis.com/auth/yt-analytics.readonly",
+        "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
+    ]
+    assert SCOPES == READONLY_SCOPES
+
+
+def test_resolve_scopes_adds_scopes_for_write_groups():
+    from youtube_mcp.auth import READONLY_SCOPES, resolve_scopes
+
+    assert resolve_scopes([]) == READONLY_SCOPES
+    assert resolve_scopes(["playlists"]) == READONLY_SCOPES + [
+        "https://www.googleapis.com/auth/youtube"
+    ]
+    assert resolve_scopes(["publishing"]) == READONLY_SCOPES + [
+        "https://www.googleapis.com/auth/youtube",
+        "https://www.googleapis.com/auth/youtube.upload",
+    ]
+    assert resolve_scopes(["reporting"]) == READONLY_SCOPES
+
+
+def test_resolve_scopes_all_includes_every_write_scope():
+    from youtube_mcp.auth import READONLY_SCOPES, WRITE_GROUP_SCOPES, resolve_scopes
+
+    all_write_scopes = {
+        scope for scopes in WRITE_GROUP_SCOPES.values() for scope in scopes
+    }
+
+    assert resolve_scopes(["all"]) == READONLY_SCOPES + sorted(all_write_scopes)
+
+
+def test_parse_write_groups_normalizes_and_rejects_invalid_values():
+    from youtube_mcp.auth import parse_write_groups
+
+    assert parse_write_groups(" PlayLists, COMMENTS ") == ["playlists", "comments"]
+    with pytest.raises(ValueError, match="Invalid.*group"):
+        parse_write_groups("unknown")
+
+
+def test_auth_uses_instance_write_groups_for_required_scopes(tmp_path):
+    from youtube_mcp.auth import READONLY_SCOPES
+
+    readonly_auth = YouTubeAuth(config_dir=tmp_path)
+    publishing_auth = YouTubeAuth(config_dir=tmp_path, write_groups=["publishing"])
+    readonly_creds = MagicMock(scopes=READONLY_SCOPES)
+
+    assert readonly_auth._has_required_scopes(readonly_creds)
+    assert not publishing_auth._has_required_scopes(readonly_creds)
