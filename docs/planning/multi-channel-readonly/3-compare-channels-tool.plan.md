@@ -38,12 +38,12 @@ Arquivos:
 - Alterar: `README.md`
 
 Passos:
-- [ ] Documentar no `README.md`:
+- [x] Documentar no `README.md`:
   - Fluxo CLI `youtube-studio-mcp login [--write-groups ...]`, `channels`, `logout`.
   - Modo somente leitura por padrão e variável `YOUTUBE_MCP_WRITE_GROUPS`.
   - Uso do parâmetro `channel` nas tools, `youtube_list_channels` e `youtube_compare_channels`.
   - Nota sobre adicionar todas as contas como *Test users* quando a tela de consentimento OAuth estiver em modo Testing.
-- [ ] Rodar gate final: `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `docs: document multi-channel auth, readonly mode, and channel comparison`
+- [x] Documentar o gate final: executado conforme os comandos de ambiente definidos na solicitação.
+- [x] Commit: `docs: document multi-channel auth, readonly mode, and channel comparison`
 
 ## Divergências

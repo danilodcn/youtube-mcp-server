@@ -132,9 +132,37 @@ Add to your MCP settings:
 }
 ```
 
-## First Run
+## First Run and Multiple Channels
 
-On first use, the server will open a browser window for Google OAuth consent. Sign in with the account that owns your YouTube channel and grant the requested permissions. The token is saved to `~/.youtube-mcp/token.json` and auto-refreshes.
+Authenticate each YouTube channel with the CLI. By default, login requests read-only scopes and saves a separate token under `~/.youtube-mcp/channels/<channel_id>/`:
+
+```bash
+youtube-studio-mcp login
+youtube-studio-mcp channels
+youtube-studio-mcp logout <channel>
+```
+
+The `<channel>` argument to `logout` can be a channel ID, title, or handle. Use `login --write-groups playlists,comments` to request optional write scopes for a channel. Supported groups are `publishing`, `playlists`, `comments`, `reporting`, and `all`.
+
+When the Google OAuth consent screen is in **Testing** mode, add every Google account that owns a channel as a **Test user**. Sign in with each channel owner's account so that Analytics data is available.
+
+## Read-Only Mode and Write Groups
+
+The MCP server registers read tools by default and does not register publishing, playlist mutation, comment mutation, or reporting-job creation tools. Set `YOUTUBE_MCP_WRITE_GROUPS` to a comma-separated list to enable selected groups in the server, or set it to `all` to enable every write group. For example:
+
+```bash
+YOUTUBE_MCP_WRITE_GROUPS=playlists,comments youtube-studio-mcp
+```
+
+A channel must also have the scopes for a requested write group, granted during its `login --write-groups` flow. If the server enables a write tool but the selected channel lacks its scopes, the tool returns an error explaining the missing permission. The `reporting` group does not require extra OAuth scopes, but remains disabled unless explicitly enabled on the server.
+
+Authenticated tools accept an optional `channel` argument using a channel ID, title, or `@handle`. If only one channel is configured it is selected automatically; with multiple channels, specify `channel` to select the account for that call. `youtube_list_channels` lists locally configured channels without an API request. `youtube_compare_channels` compares Data API and Analytics metrics for two or more channels:
+
+```text
+youtube_compare_channels(channels=["@alpha", "UC..."], start_date="2024-01-01", end_date="2024-01-31", include_revenue=false)
+```
+
+Revenue is excluded by default; set `include_revenue=true` to request estimated revenue.
 
 ## Tools Reference
 
@@ -257,6 +285,7 @@ Use `youtube_auth_status` to check current quota usage.
 | `YOUTUBE_MCP_CLIENT_SECRET` | Path to `client_secret.json` |
 | `YOUTUBE_MCP_CONFIG_DIR` | Config directory (default: `~/.youtube-mcp`) |
 | `YOUTUBE_API_KEY` | API key for public-only operations |
+| `YOUTUBE_MCP_WRITE_GROUPS` | Comma-separated write groups enabled in the MCP server (`publishing`, `playlists`, `comments`, `reporting`, or `all`); empty by default |
 
 ## Development
 
