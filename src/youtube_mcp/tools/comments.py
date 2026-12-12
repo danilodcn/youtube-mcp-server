@@ -1,6 +1,6 @@
 """Comment tools — list, post, and reply to comments."""
 
-from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.server import auth, mcp, quota, write_tool
 
 
 @mcp.tool()
@@ -64,7 +64,7 @@ def youtube_list_comments(
     }
 
 
-@mcp.tool()
+@write_tool("comments")
 def youtube_post_comment(video_id: str, text: str) -> dict:
     """Post a new top-level comment on a video.
 
@@ -98,7 +98,7 @@ def youtube_post_comment(video_id: str, text: str) -> dict:
     }
 
 
-@mcp.tool()
+@write_tool("comments")
 def youtube_reply_to_comment(parent_id: str, text: str) -> dict:
     """Reply to an existing comment.
 
@@ -126,7 +126,7 @@ def youtube_reply_to_comment(parent_id: str, text: str) -> dict:
     }
 
 
-@mcp.tool()
+@write_tool("comments")
 def youtube_delete_comment(comment_id: str) -> dict:
     """Delete a comment. This action is irreversible.
 

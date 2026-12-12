@@ -40,15 +40,15 @@ Arquivos:
 - Criar: `tests/test_write_groups.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_write_groups.py` verificando:
+- [x] Escrever testes em `tests/test_write_groups.py` verificando:
   - Com `YOUTUBE_MCP_WRITE_GROUPS` ausente/vazia, nenhuma das 13 tools de escrita (`publishing`, `playlists` write, `comments` write, `youtube_reporting_create_job`) está registrada no `mcp`, enquanto todas as tools de leitura continuam registradas.
   - Com `YOUTUBE_MCP_WRITE_GROUPS=playlists,comments`, apenas as tools de escrita desses 2 grupos são registradas.
   - Com `YOUTUBE_MCP_WRITE_GROUPS=all`, todas as 13 tools de escrita são registradas.
   - As funções Python subjacentes continuam importáveis diretamente pelos testes unitários existentes (`test_publishing.py`, `test_playlists.py`, `test_comments.py`, `test_reporting.py`).
-- [ ] Rodar `uv run --extra dev pytest tests/test_write_groups.py` e ver falhar.
-- [ ] Implementar helper `write_tool(group: str)` e função de registro isolável em `src/youtube_mcp/server.py` (permitindo recriar/testar o conjunto de tools registradas para diferentes valores de `YOUTUBE_MCP_WRITE_GROUPS` sem depender apenas do import time), e marcar as 13 tools de escrita nos módulos `publishing.py`, `playlists.py`, `comments.py` e `reporting.py` com `@write_tool("<grupo>")`.
-- [ ] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `feat: gate destructive tools behind YOUTUBE_MCP_WRITE_GROUPS`
+- [x] Rodar `uv run --extra dev pytest tests/test_write_groups.py` e ver falhar.
+- [x] Implementar helper `write_tool(group: str)` e função de registro isolável em `src/youtube_mcp/server.py` (permitindo recriar/testar o conjunto de tools registradas para diferentes valores de `YOUTUBE_MCP_WRITE_GROUPS` sem depender apenas do import time), e marcar as 13 tools de escrita nos módulos `publishing.py`, `playlists.py`, `comments.py` e `reporting.py` com `@write_tool("<grupo>")`.
+- [x] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
+- [x] Commit: `feat: gate destructive tools behind YOUTUBE_MCP_WRITE_GROUPS`
 
 ### 3. Validação de escopo de escrita em runtime sem disparar OAuth
 

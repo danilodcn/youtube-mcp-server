@@ -7,7 +7,7 @@ Reports are generated daily and available for 60 days.
 
 import urllib.request
 
-from youtube_mcp.server import auth, mcp
+from youtube_mcp.server import auth, mcp, write_tool
 
 
 @mcp.tool()
@@ -34,7 +34,7 @@ def youtube_reporting_list_types() -> dict:
     return {"report_types": report_types, "total": len(report_types)}
 
 
-@mcp.tool()
+@write_tool("reporting")
 def youtube_reporting_create_job(report_type_id: str, name: str | None = None) -> dict:
     """Schedule a reporting job. Reports will be generated daily.
 

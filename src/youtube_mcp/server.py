@@ -4,7 +4,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from youtube_mcp.auth import YouTubeAuth
+from youtube_mcp.auth import YouTubeAuth, parse_write_groups
 from youtube_mcp.utils.quota import QuotaTracker
 
 mcp = FastMCP(
@@ -19,6 +19,27 @@ auth = YouTubeAuth(
     api_key=os.environ.get("YOUTUBE_API_KEY"),
 )
 quota = QuotaTracker()
+_WRITE_TOOLS = {}
+
+
+def write_tool(group: str):
+    """Mark a function as an MCP tool enabled by a write group."""
+    def register(function):
+        _WRITE_TOOLS[function.__name__] = (group, function)
+        return function
+
+    return register
+
+
+def register_write_tools(server: FastMCP, write_groups):
+    """Register write tools on a server for the selected groups."""
+    groups = parse_write_groups(write_groups)
+    enabled_groups = set(groups)
+    if "all" in enabled_groups:
+        enabled_groups = {group for group, _ in _WRITE_TOOLS.values()}
+    for group, function in _WRITE_TOOLS.values():
+        if group in enabled_groups:
+            server.tool()(function)
 
 
 # --- Auth tools ---
@@ -58,6 +79,9 @@ from youtube_mcp.tools import publishing  # noqa: E402, F401
 from youtube_mcp.tools import playlists  # noqa: E402, F401
 from youtube_mcp.tools import comments  # noqa: E402, F401
 from youtube_mcp.tools import reporting  # noqa: E402, F401
+
+
+register_write_tools(mcp, os.environ.get("YOUTUBE_MCP_WRITE_GROUPS", ""))
 
 
 def main():
