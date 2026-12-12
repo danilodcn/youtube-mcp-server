@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from youtube_mcp.auth import current_channel
+from youtube_mcp.auth import current_channel, in_mcp_call
 from youtube_mcp.server import auth, mcp
 
 _BASE_METRICS = (
@@ -30,6 +30,7 @@ def _compare_channel(
         "handle": channel.get("handle"),
     }
     token = current_channel.set(channel_id)
+    mcp_call_token = in_mcp_call.set(True)
     try:
         youtube = auth.build_youtube_service()
         response = (
@@ -73,6 +74,7 @@ def _compare_channel(
     except Exception as error:
         result["error"] = str(error)
     finally:
+        in_mcp_call.reset(mcp_call_token)
         current_channel.reset(token)
     return result
 
