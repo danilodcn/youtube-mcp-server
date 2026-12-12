@@ -220,3 +220,52 @@ def test_channel_wrapper_scopes_call_and_adds_signed_in_as(tmp_path, monkeypatch
 
     assert result["signed_in_as"] == "Alpha"
     assert current_channel.get() is None
+
+
+def test_main_login_accepts_write_groups_and_runs_channel_login(monkeypatch, capsys):
+    from unittest.mock import MagicMock
+
+    from youtube_mcp import server
+
+    monkeypatch.setattr(server.auth, "login_channel", MagicMock(return_value={"title": "Alpha"}))
+
+    server.main(["login", "--write-groups", "playlists,comments"])
+
+    server.auth.login_channel.assert_called_once_with("playlists,comments")
+    assert "Alpha" in capsys.readouterr().out
+
+
+def test_main_channels_prints_configured_channels(tmp_path, monkeypatch, capsys):
+    from youtube_mcp import server
+
+    monkeypatch.setattr(server.auth, "channel_store", ChannelStore(tmp_path))
+    server.auth.channel_store.save_channel("UC1", "Alpha", "@alpha", '{"token":"ok"}')
+
+    server.main(["channels"])
+
+    assert "Alpha" in capsys.readouterr().out
+
+
+def test_main_logout_removes_selected_channel(tmp_path, monkeypatch, capsys):
+    from youtube_mcp import server
+
+    monkeypatch.setattr(server.auth, "channel_store", ChannelStore(tmp_path))
+    server.auth.channel_store.save_channel("UC1", "Alpha", "@alpha", '{"token":"ok"}')
+
+    server.main(["logout", "@alpha"])
+
+    assert server.auth.channel_store.list_channels() == []
+    assert "Alpha" in capsys.readouterr().out
+
+
+def test_main_without_subcommand_runs_mcp(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from youtube_mcp import server
+
+    run = MagicMock()
+    monkeypatch.setattr(server.mcp, "run", run)
+
+    server.main([])
+
+    run.assert_called_once_with()

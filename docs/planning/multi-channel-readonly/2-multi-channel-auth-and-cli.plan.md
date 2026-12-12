@@ -70,10 +70,10 @@ Arquivos:
 - Alterar: `tests/test_channels.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_channels.py` verificando que `main()` reconhece `login [--write-groups ...]`, `channels` e `logout <channel>`, e sem subcomando sobe `mcp.run()`.
-- [ ] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
-- [ ] Implementar o parser de subcomandos CLI em `src/youtube_mcp/server.py`.
-- [ ] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `feat: add cli subcommands for multi-channel login, channels, and logout`
+- [x] Escrever testes em `tests/test_channels.py` verificando que `main()` reconhece `login [--write-groups ...]`, `channels` e `logout <channel>`, e sem subcomando sobe `mcp.run()`.
+- [x] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
+- [x] Implementar o parser de subcomandos CLI em `src/youtube_mcp/server.py`.
+- [x] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
+- [x] Commit: `feat: add cli subcommands for multi-channel login, channels, and logout`
 
 ## Divergências

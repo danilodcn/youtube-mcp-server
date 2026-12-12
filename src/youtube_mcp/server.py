@@ -1,6 +1,8 @@
 """YouTube MCP Server — FastMCP entry point."""
 
+import argparse
 import inspect
+import json
 import os
 from functools import wraps
 
@@ -172,8 +174,27 @@ def _wrap_authenticated_tools(server: FastMCP):
 _wrap_authenticated_tools(mcp)
 
 
-def main():
-    mcp.run()
+def main(argv: list[str] | None = None):
+    """Run the MCP server or a local channel management command."""
+    parser = argparse.ArgumentParser(prog="youtube-studio-mcp")
+    commands = parser.add_subparsers(dest="command")
+    login_parser = commands.add_parser("login", help="Authenticate a YouTube channel")
+    login_parser.add_argument("--write-groups", default="")
+    commands.add_parser("channels", help="List locally configured channels")
+    logout_parser = commands.add_parser("logout", help="Remove a configured channel")
+    logout_parser.add_argument("channel")
+    args = parser.parse_args(argv)
+
+    if args.command is None:
+        mcp.run()
+    elif args.command == "login":
+        result = auth.login_channel(args.write_groups)
+        print(json.dumps(result, indent=2))
+    elif args.command == "channels":
+        print(json.dumps(auth.channel_store.list_channels(), indent=2))
+    elif args.command == "logout":
+        result = auth.channel_store.remove(args.channel)
+        print(f"Removed channel: {result.get('title', result['channel_id'])}")
 
 
 if __name__ == "__main__":
