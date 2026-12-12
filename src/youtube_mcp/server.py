@@ -94,6 +94,7 @@ from youtube_mcp.tools import (  # noqa: E402
     analytics,  # noqa: F401
     channel,  # noqa: F401
     comments,  # noqa: F401
+    compare,  # noqa: F401
     playlists,  # noqa: F401
     publishing,  # noqa: F401
     reporting,  # noqa: F401

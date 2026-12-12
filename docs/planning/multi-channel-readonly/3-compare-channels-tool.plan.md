@@ -21,16 +21,16 @@ Arquivos:
 - Criar: `tests/test_compare.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_compare.py` cobrindo:
+- [x] Escrever testes em `tests/test_compare.py` cobrindo:
   - Menos de 2 canais informados retorna erro de validação sem chamar APIs.
   - 2+ canais válidos: para cada canal, ativa o respectivo `contextvar`, consulta Data API v3 (`channels.list(part="snippet,statistics", mine=True)`) e Analytics API (`reports.query` para o período), retornando métricas normalizadas lado a lado por canal.
   - `include_revenue=True` inclui `estimatedRevenue` na query da Analytics API; `include_revenue=False` (padrão) não solicita métricas monetárias.
   - Falha em um canal (ex.: token expirado ou erro de API) é isolada na entrada daquele canal (`error`), preservando os resultados dos demais canais.
   - `youtube_compare_channels` está registrada no servidor MCP mesmo em modo somente leitura.
-- [ ] Rodar `uv run --extra dev pytest tests/test_compare.py` e ver falhar.
-- [ ] Implementar `youtube_compare_channels` em `src/youtube_mcp/tools/compare.py` e registrar o módulo em `src/youtube_mcp/server.py`.
-- [ ] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `feat: add youtube_compare_channels tool for multi-channel metrics`
+- [x] Rodar o teste focado e observar falhas antes da implementação (`.venv/bin/pytest tests/test_compare.py`).
+- [x] Implementar `youtube_compare_channels` em `src/youtube_mcp/tools/compare.py` e registrar o módulo em `src/youtube_mcp/server.py`.
+- [x] Rodar testes focados (`.venv/bin/pytest tests/test_compare.py tests/test_channels.py`); o gate completo fica para o fim conforme instrução da execução.
+- [x] Commit: `feat: add youtube_compare_channels tool for multi-channel metrics`
 
 ### 2. Documentar uso multi-canal e modo readonly no `README.md`
 
