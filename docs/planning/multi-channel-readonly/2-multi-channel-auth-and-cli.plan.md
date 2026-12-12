@@ -37,14 +37,14 @@ Arquivos:
 - Alterar: `tests/test_channels.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_channels.py` verificando:
+- [x] Escrever testes em `tests/test_channels.py` verificando:
   - `YouTubeAuth` lê o canal ativo via `contextvar` (`current_channel`) e mantém cache de credenciais indexado por `channel_id` (nunca reutilizando o token do canal anterior ao trocar o `contextvar`).
   - Chamada de tool com token de canal expirado sem refresh válido levanta `AuthError` orientando rodar `youtube-studio-mcp login` (nunca abre navegador).
   - `login_channel(write_groups=...)` redireciona output do OAuth para `stderr`, usa `timeout_seconds=300`, solicita os escopos resolvidos para aquele canal, consulta `channels.list(mine=True)` para obter `channel_id`/`title`/`handle` e persiste em `channels/<channel_id>/`.
-- [ ] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
-- [ ] Atualizar `src/youtube_mcp/auth.py` com `current_channel` (`ContextVar`), resolução via `ChannelStore`, bloqueio de browser interativo dentro de chamadas MCP e método `login_channel(write_groups=...)`.
-- [ ] Rodar `uv run --extra dev pytest tests/test_auth.py tests/test_channels.py` e `uv run --extra dev ruff check src/youtube_mcp/auth.py`.
-- [ ] Commit: `feat: wire contextvar multi-channel credentials and safe oauth flow`
+- [x] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
+- [x] Atualizar `src/youtube_mcp/auth.py` com `current_channel` (`ContextVar`), resolução via `ChannelStore`, bloqueio de browser interativo dentro de chamadas MCP e método `login_channel(write_groups=...)`.
+- [x] Rodar `uv run --extra dev pytest tests/test_auth.py tests/test_channels.py` e `uv run --extra dev ruff check src/youtube_mcp/auth.py`.
+- [x] Commit: `feat: wire contextvar multi-channel credentials and safe oauth flow`
 
 ### 3. Wrapper de `channel` no `server.py`, `youtube_list_channels` e auth tools
 

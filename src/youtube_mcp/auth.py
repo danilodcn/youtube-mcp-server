@@ -5,12 +5,17 @@ On first use, a browser-based OAuth consent flow runs and stores the token local
 """
 
 import os
+import sys
+from contextlib import redirect_stdout
+from contextvars import ContextVar
 from pathlib import Path
 
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+
+from youtube_mcp.accounts import ChannelResolutionError, ChannelStore
 
 READONLY_SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
@@ -29,6 +34,7 @@ WRITE_GROUP_SCOPES = {
 }
 VALID_WRITE_GROUPS = frozenset(WRITE_GROUP_SCOPES)
 SCOPES = READONLY_SCOPES
+current_channel: ContextVar[str | None] = ContextVar("current_channel", default=None)
 
 
 def parse_write_groups(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
@@ -90,6 +96,8 @@ class YouTubeAuth:
         self.scopes = resolve_scopes(self.write_groups)
         self.token_path = self.config_dir / TOKEN_FILE
         self._credentials: Credentials | None = None
+        self._credentials_by_channel: dict[str, Credentials] = {}
+        self.channel_store = ChannelStore(self.config_dir)
 
         # Resolve client_secret.json path
         if client_secret_path:
@@ -104,9 +112,27 @@ class YouTubeAuth:
         # API key fallback for public-only operations
         self.api_key = api_key or os.environ.get("YOUTUBE_API_KEY")
 
+    def _active_account(self) -> dict | None:
+        selected = current_channel.get()
+        if selected is None:
+            try:
+                return self.channel_store.resolve()
+            except ChannelResolutionError:
+                return None
+        return self.channel_store.resolve(selected)
+
+    def _active_token_path(self) -> Path:
+        account = self._active_account()
+        if account is None:
+            return self.token_path
+        if account.get("legacy"):
+            return Path(account["token_path"])
+        return self.config_dir / "channels" / account["channel_id"] / TOKEN_FILE
+
     def _load_token(self) -> Credentials | None:
-        """Load saved credentials from token file."""
-        if not self.token_path.exists():
+        """Load saved credentials for the active channel or legacy token."""
+        token_path = self._active_token_path()
+        if not token_path.exists():
             return None
         try:
             # Deliberately omit `scopes=SCOPES` here: passing a non-None
@@ -114,15 +140,16 @@ class YouTubeAuth:
             # file's own "scopes" field entirely (it only falls back to the
             # file when scopes is None), which would make creds.scopes always
             # report today's SCOPES regardless of what was actually granted.
-            creds = Credentials.from_authorized_user_file(str(self.token_path))
+            creds = Credentials.from_authorized_user_file(str(token_path))
             return creds
         except Exception:
             return None
 
     def _save_token(self, creds: Credentials):
-        """Save credentials to token file."""
-        self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.token_path.write_text(creds.to_json())
+        """Save credentials for the active channel or legacy account."""
+        token_path = self._active_token_path()
+        token_path.parent.mkdir(parents=True, exist_ok=True)
+        token_path.write_text(creds.to_json())
 
     def _has_required_scopes(self, creds: Credentials | None) -> bool:
         """Return True if the cached credential covers every scope in SCOPES.
@@ -162,7 +189,7 @@ class YouTubeAuth:
     def _invalidate_token_file(self):
         """Remove stale token so a fresh OAuth flow can overwrite it."""
         try:
-            self.token_path.unlink(missing_ok=True)
+            self._active_token_path().unlink(missing_ok=True)
         except OSError:
             pass
 
@@ -193,6 +220,13 @@ class YouTubeAuth:
         if creds is not None and not self._has_required_scopes(creds):
             self._invalidate_token_file()
 
+        # Calls made with a channel context must never launch a browser.
+        if current_channel.get() is not None:
+            raise AuthError(
+                "The channel token is expired or unavailable. "
+                "Run youtube-studio-mcp login to authenticate again."
+            )
+
         # Need to run the OAuth flow
         if not self.client_secret_path.exists():
             raise AuthError(
@@ -213,12 +247,51 @@ class YouTubeAuth:
         except Exception as e:
             raise AuthError(f"OAuth flow failed: {e}") from e
 
+    def login_channel(
+        self, write_groups: str | list[str] | tuple[str, ...] | None = None
+    ) -> dict:
+        """Run OAuth explicitly and save credentials under the authorized channel."""
+        groups = parse_write_groups(write_groups)
+        scopes = resolve_scopes(groups)
+        if not self.client_secret_path.exists():
+            raise AuthError(f"client_secret.json not found at {self.client_secret_path}.")
+        try:
+            flow = InstalledAppFlow.from_client_secrets_file(
+                str(self.client_secret_path), scopes
+            )
+            with redirect_stdout(sys.stderr):
+                credentials = flow.run_local_server(port=0, timeout_seconds=300)
+            youtube = build("youtube", "v3", credentials=credentials)
+            response = youtube.channels().list(part="snippet", mine=True).execute()
+            items = response.get("items", [])
+            if not items:
+                raise AuthError("No YouTube channel was returned for this account.")
+            item = items[0]
+            snippet = item.get("snippet", {})
+            return self.channel_store.save_channel(
+                item["id"],
+                snippet.get("title", item["id"]),
+                snippet.get("customUrl") or snippet.get("handle"),
+                credentials.to_json(),
+                groups,
+            )
+        except AuthError:
+            raise
+        except Exception as error:
+            raise AuthError(f"OAuth flow failed: {error}") from error
+
     @property
     def credentials(self) -> Credentials:
         """Get current credentials, authenticating if needed."""
-        if self._credentials and self._credentials.valid:
-            return self._credentials
-        return self.authenticate()
+        account = self._active_account()
+        key = account["channel_id"] if account and account.get("channel_id") else "legacy"
+        cached = self._credentials_by_channel.get(key)
+        if cached and cached.valid:
+            return cached
+        credentials = self.authenticate()
+        self._credentials_by_channel[key] = credentials
+        self._credentials = credentials
+        return credentials
 
     def build_youtube_service(self):
         """Build a YouTube Data API v3 service client."""
