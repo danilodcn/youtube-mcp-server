@@ -53,15 +53,15 @@ Arquivos:
 - Alterar: `tests/test_channels.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_channels.py` verificando:
+- [x] Escrever testes em `tests/test_channels.py` verificando:
   - Todas as tools autenticadas expõem o parâmetro opcional `channel: str | None = None` na assinatura registrada no MCP (`__signature__` e `__annotations__` atualizados para o schema do FastMCP), excluindo `youtube_list_channels`, `youtube_compare_channels`, `youtube_auth`, `youtube_auth_status` e `youtube_get_transcript`.
   - Chamar uma tool passando `channel="@canalA"` define o `contextvar` apenas durante aquela chamada, inclui `signed_in_as` no resultado e restaura o contexto ao final.
   - `youtube_list_channels()` retorna lista de canais locais (`channel_id`, `title`, `handle`, `status`, `write_groups`) sem chamar APIs do Google.
   - `youtube_auth()` orienta usar `youtube-studio-mcp login` (sem abrir browser) e `youtube_auth_status()` retorna resumo dos canais + cota.
-- [ ] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
-- [ ] Implementar o wrapper de injeção de `channel` + `signed_in_as`, a tool `youtube_list_channels` e atualizar `youtube_auth`/`youtube_auth_status` em `src/youtube_mcp/server.py`.
-- [ ] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
-- [ ] Commit: `feat: add per-call channel wrapper and youtube_list_channels tool`
+- [x] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
+- [x] Implementar o wrapper de injeção de `channel` + `signed_in_as`, a tool `youtube_list_channels` e atualizar `youtube_auth`/`youtube_auth_status` em `src/youtube_mcp/server.py`.
+- [x] Rodar `uv run --extra dev pytest` e `uv run --extra dev ruff check src tests`.
+- [x] Commit: `feat: add per-call channel wrapper and youtube_list_channels tool`
 
 ### 4. Subcomandos CLI (`login`, `channels`, `logout`)
 

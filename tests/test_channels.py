@@ -140,3 +140,83 @@ def test_login_channel_runs_local_oauth_and_persists_selected_channel(tmp_path):
     assert result["title"] == "Nine"
     assert result["handle"] == "@nine"
     assert (tmp_path / "channels" / "UC9" / "token.json").exists()
+
+
+def test_authenticated_tools_expose_channel_parameter_in_mcp_schema():
+    from inspect import signature
+
+    from youtube_mcp.server import mcp
+
+    excluded = {
+        "youtube_list_channels",
+        "youtube_compare_channels",
+        "youtube_auth",
+        "youtube_auth_status",
+        "youtube_get_transcript",
+    }
+    for name, tool in mcp._tool_manager._tools.items():
+        if name in excluded or name.startswith("youtube_search_suggestions"):
+            continue
+        assert "channel" in signature(tool.fn).parameters
+        assert "channel" in tool.parameters["properties"]
+
+
+def test_youtube_list_channels_returns_local_channel_metadata(tmp_path, monkeypatch):
+    from youtube_mcp.server import youtube_list_channels
+
+    store = ChannelStore(tmp_path)
+    store.save_channel("UC1", "Alpha", "@alpha", '{"token":"ok"}')
+    monkeypatch.setattr("youtube_mcp.server.auth.channel_store", store)
+
+    assert youtube_list_channels() == {
+        "channels": [
+            {
+                "channel_id": "UC1",
+                "title": "Alpha",
+                "handle": "@alpha",
+                "write_groups": [],
+                "status": "valid",
+            }
+        ]
+    }
+
+
+def test_auth_tool_directs_user_to_cli_and_status_lists_channels(tmp_path, monkeypatch):
+    from youtube_mcp.server import youtube_auth, youtube_auth_status
+
+    store = ChannelStore(tmp_path)
+    store.save_channel("UC1", "Alpha", "@alpha", '{"token":"ok"}')
+    monkeypatch.setattr("youtube_mcp.server.auth.channel_store", store)
+
+    assert "youtube-studio-mcp login" in youtube_auth()["detail"]
+    assert youtube_auth_status()["channels"][0]["channel_id"] == "UC1"
+
+
+def test_channel_wrapper_scopes_call_and_adds_signed_in_as(tmp_path, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from youtube_mcp.auth import current_channel
+    from youtube_mcp.server import mcp
+    from youtube_mcp.tools import channel as channel_tools
+
+    store = ChannelStore(tmp_path)
+    store.save_channel("UC1", "Alpha", "@alpha", '{"token":"ok"}')
+    fake_auth = MagicMock()
+    fake_auth.channel_store = store
+
+    def build_service():
+        assert current_channel.get() == "UC1"
+        service = MagicMock()
+        service.channels.return_value.list.return_value.execute.return_value = {
+            "items": [{"id": "UC1", "snippet": {"title": "Alpha"}, "statistics": {}}]
+        }
+        return service
+
+    fake_auth.build_youtube_service.side_effect = build_service
+    monkeypatch.setattr(channel_tools, "auth", fake_auth)
+    tool = mcp._tool_manager._tools["youtube_get_channel"]
+
+    result = tool.fn(mine=True, channel="@alpha")
+
+    assert result["signed_in_as"] == "Alpha"
+    assert current_channel.get() is None

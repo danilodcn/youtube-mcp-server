@@ -1,11 +1,17 @@
 """YouTube MCP Server — FastMCP entry point."""
 
+import inspect
 import os
 from functools import wraps
 
 from mcp.server.fastmcp import FastMCP
 
-from youtube_mcp.auth import AuthError, YouTubeAuth, parse_write_groups
+from youtube_mcp.auth import (
+    AuthError,
+    YouTubeAuth,
+    current_channel,
+    parse_write_groups,
+)
 from youtube_mcp.utils.quota import QuotaTracker
 
 mcp = FastMCP(
@@ -62,18 +68,18 @@ def youtube_auth() -> dict:
     Opens a browser window for Google OAuth consent. Required before using
     any tools that access private channel data or analytics.
     """
-    try:
-        auth.authenticate()
-        return {"status": "authenticated", "detail": auth.status()}
-    except Exception as e:
-        return {"status": "error", "detail": str(e)}
+    return {
+        "status": "manual_login_required",
+        "detail": "Run youtube-studio-mcp login in a terminal to authenticate a channel.",
+    }
 
 
 @mcp.tool()
 def youtube_auth_status() -> dict:
     """Check current authentication status and quota usage."""
     return {
-        "auth": auth.status(),
+        "channels": auth.channel_store.list_channels(),
+        "auth": auth.status() if not auth.channel_store.list_channels() else None,
         "quota": quota.status(),
     }
 
@@ -93,6 +99,77 @@ from youtube_mcp.tools import (  # noqa: E402
 )
 
 register_write_tools(mcp, os.environ.get("YOUTUBE_MCP_WRITE_GROUPS", ""))
+
+
+@mcp.tool()
+def youtube_list_channels() -> dict:
+    """List locally configured channels without making API requests."""
+    return {"channels": auth.channel_store.list_channels()}
+
+
+def _wrap_authenticated_tools(server: FastMCP):
+    """Add a channel selector and context scope to authenticated tools."""
+    excluded = {
+        "youtube_auth",
+        "youtube_auth_status",
+        "youtube_get_transcript",
+        "youtube_list_channels",
+        "youtube_compare_channels",
+        "youtube_search_suggestions",
+    }
+    for name, tool in list(server._tool_manager._tools.items()):
+        if name in excluded:
+            continue
+        original = tool.fn
+        original_signature = inspect.signature(original)
+        if "channel" in original_signature.parameters:
+            continue
+        parameters = list(original_signature.parameters.values())
+        parameters.append(
+            inspect.Parameter(
+                "channel",
+                inspect.Parameter.KEYWORD_ONLY,
+                default=None,
+                annotation=str | None,
+            )
+        )
+        wrapped_signature = original_signature.replace(parameters=parameters)
+
+        @wraps(original)
+        def wrapped(*args, _original=original, **kwargs):
+            selected_channel = kwargs.pop("channel", None)
+            tool_auth = _original.__globals__.get("auth", auth)
+            try:
+                selected = tool_auth.channel_store.resolve(selected_channel)
+            except Exception as error:
+                return {"error": str(error)}
+            selected_id = selected.get("channel_id")
+            context_token = current_channel.set(selected_id)
+            try:
+                result = _original(*args, **kwargs)
+            finally:
+                current_channel.reset(context_token)
+            if isinstance(result, dict):
+                result.setdefault("signed_in_as", selected.get("title"))
+            return result
+
+        wrapped.__signature__ = wrapped_signature
+        wrapped.__annotations__ = {
+            **getattr(original, "__annotations__", {}),
+            "channel": str | None,
+        }
+        server._tool_manager.remove_tool(name)
+        server.add_tool(
+            wrapped,
+            name=name,
+            description=tool.description,
+            annotations=tool.annotations,
+            icons=tool.icons,
+            meta=tool.meta,
+        )
+
+
+_wrap_authenticated_tools(mcp)
 
 
 def main():
