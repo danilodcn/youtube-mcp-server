@@ -35,6 +35,7 @@ WRITE_GROUP_SCOPES = {
 VALID_WRITE_GROUPS = frozenset(WRITE_GROUP_SCOPES)
 SCOPES = READONLY_SCOPES
 current_channel: ContextVar[str | None] = ContextVar("current_channel", default=None)
+in_mcp_call: ContextVar[bool] = ContextVar("in_mcp_call", default=False)
 
 
 def parse_write_groups(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
@@ -220,17 +221,18 @@ class YouTubeAuth:
                 # Refresh failed, need to re-auth
                 pass
 
-        # Either no token, expired without refresh, or scopes insufficient.
-        # Drop the stale token so we do not keep reusing it.
-        if creds is not None and not self._has_required_scopes(creds):
-            self._invalidate_token_file()
-
-        # Calls made with a channel context must never launch a browser.
-        if current_channel.get() is not None:
+        # Calls made inside an MCP tool or with a channel context must never launch
+        # a browser or delete the channel's token file on disk.
+        if in_mcp_call.get() or current_channel.get() is not None:
             raise AuthError(
                 "The channel token is expired or unavailable. "
                 "Run youtube-studio-mcp login to authenticate again."
             )
+
+        # Either no token, expired without refresh, or scopes insufficient.
+        # Drop the stale token so we do not keep reusing it.
+        if creds is not None and not self._has_required_scopes(creds):
+            self._invalidate_token_file()
 
         # Need to run the OAuth flow
         if not self.client_secret_path.exists():

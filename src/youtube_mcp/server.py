@@ -12,6 +12,7 @@ from youtube_mcp.auth import (
     AuthError,
     YouTubeAuth,
     current_channel,
+    in_mcp_call,
     parse_write_groups,
 )
 from youtube_mcp.utils.quota import QuotaTracker
@@ -147,9 +148,11 @@ def _wrap_authenticated_tools(server: FastMCP):
                 return {"error": str(error)}
             selected_id = selected.get("channel_id")
             context_token = current_channel.set(selected_id)
+            mcp_call_token = in_mcp_call.set(True)
             try:
                 result = _original(*args, **kwargs)
             finally:
+                in_mcp_call.reset(mcp_call_token)
                 current_channel.reset(context_token)
             if isinstance(result, dict):
                 result.setdefault("signed_in_as", selected.get("title"))
