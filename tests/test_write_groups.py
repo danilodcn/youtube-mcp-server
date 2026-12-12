@@ -69,9 +69,11 @@ def test_write_tool_rejects_missing_scopes_without_starting_oauth(monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import patch
 
+    from youtube_mcp import server
     from youtube_mcp.auth import READONLY_SCOPES
     from youtube_mcp.server import auth, write_tool
 
+    monkeypatch.setattr(server, "_WRITE_TOOLS", dict(server._WRITE_TOOLS))
     called = False
 
     @write_tool("publishing")
@@ -93,8 +95,11 @@ def test_write_tool_rejects_missing_scopes_without_starting_oauth(monkeypatch):
 def test_write_tool_runs_when_required_scopes_are_granted(monkeypatch):
     from types import SimpleNamespace
 
+    from youtube_mcp import server
     from youtube_mcp.auth import resolve_scopes
     from youtube_mcp.server import auth, write_tool
+
+    monkeypatch.setattr(server, "_WRITE_TOOLS", dict(server._WRITE_TOOLS))
 
     @write_tool("publishing")
     def sample_write_tool():
