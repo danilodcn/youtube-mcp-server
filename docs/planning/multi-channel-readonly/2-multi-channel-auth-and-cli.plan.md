@@ -77,3 +77,8 @@ Passos:
 - [x] Commit: `feat: add cli subcommands for multi-channel login, channels, and logout`
 
 ## Divergências
+
+- Tarefas 1 e 2: comandos de teste e lint foram executados com `.venv/bin/pytest` e `.venv/bin/ruff`, conforme instrução do usuário, em vez de `uv run`.
+- Tarefa 3: o gate completo foi adiado para o fim do Plano 2, conforme instrução do usuário; testes focados e Ruff dos arquivos afetados passaram antes do commit da tarefa.
+- Tarefa 4: o gate completo também foi adiado para o fim do Plano 2, conforme instrução do usuário; testes focados e Ruff dos arquivos afetados passaram antes do commit da tarefa.
+- Revisão final: corrigida a validação de grupos de escrita para ler credenciais do canal ativo, evitando reutilizar permissões em cache de outro canal; coberta por teste de regressão.

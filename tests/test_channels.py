@@ -269,3 +269,32 @@ def test_main_without_subcommand_runs_mcp(monkeypatch):
     server.main([])
 
     run.assert_called_once_with()
+
+
+def test_write_scope_validation_uses_active_channel_credentials(tmp_path):
+    from unittest.mock import MagicMock
+
+    from youtube_mcp.auth import SCOPES, AuthError, YouTubeAuth, current_channel
+
+    store = ChannelStore(tmp_path)
+    write_scopes = SCOPES + ["https://www.googleapis.com/auth/youtube"]
+    store.save_channel(
+        "UC1",
+        "Alpha",
+        "@alpha",
+        json.dumps({"token": "one", "scopes": write_scopes}),
+    )
+    store.save_channel(
+        "UC2",
+        "Beta",
+        "@beta",
+        json.dumps({"token": "two", "scopes": SCOPES}),
+    )
+    auth = YouTubeAuth(config_dir=tmp_path)
+    auth._credentials = MagicMock(scopes=write_scopes)
+    context_token = current_channel.set("UC2")
+    try:
+        with pytest.raises(AuthError, match="missing scope"):
+            auth.require_write_group("playlists")
+    finally:
+        current_channel.reset(context_token)

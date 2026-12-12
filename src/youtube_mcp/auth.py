@@ -174,9 +174,14 @@ class YouTubeAuth:
             required_scopes = resolve_scopes(["all"])[len(READONLY_SCOPES) :]
         else:
             required_scopes = WRITE_GROUP_SCOPES[selected_group]
-        creds = self._credentials
-        if creds is None:
-            creds = self._load_token()
+        selected_channel = current_channel.get()
+        if selected_channel is not None:
+            account = self.channel_store.resolve(selected_channel)
+            creds = self._credentials_by_channel.get(account["channel_id"])
+            if creds is None:
+                creds = self._load_token()
+        else:
+            creds = self._credentials or self._load_token()
         granted_scopes = set(creds.scopes or []) if creds is not None else set()
         missing_scopes = sorted(set(required_scopes) - granted_scopes)
         if missing_scopes:
