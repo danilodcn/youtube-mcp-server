@@ -20,15 +20,15 @@ Arquivos:
 - Criar: `tests/test_channels.py`
 
 Passos:
-- [ ] Escrever testes em `tests/test_channels.py` cobrindo:
+- [x] Escrever testes em `tests/test_channels.py` cobrindo:
   - Salvar e listar canais em `channels/<channel_id>/` (token + `meta.json` com `channel_id`, `title`, `handle`).
   - Lookup por `channel_id`, `@handle` (case-insensitive, com ou sem `@`) e `title`.
   - Resolução sem `channel`: retorna o único canal quando há 1; levanta erro listando canais disponíveis quando há 2+; faz fallback de leitura para `token.json` legado quando `channels/` está vazio.
   - Remoção de canal (`logout`) por handle, título ou ID.
-- [ ] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
-- [ ] Implementar `ChannelStore` / funções de gerenciamento em `src/youtube_mcp/accounts.py` seguindo o desenho do PR #19, incluindo leitura local de status do token (`valid`/`expired`) e grupos de escrita concedidos (sem chamadas de rede).
-- [ ] Rodar `uv run --extra dev pytest tests/test_channels.py` e `uv run --extra dev ruff check src/youtube_mcp/accounts.py tests/test_channels.py`.
-- [ ] Commit: `feat: add multi-channel account store and lookup`
+- [x] Rodar `uv run --extra dev pytest tests/test_channels.py` e ver falhar.
+- [x] Implementar `ChannelStore` / funções de gerenciamento em `src/youtube_mcp/accounts.py` seguindo o desenho do PR #19, incluindo leitura local de status do token (`valid`/`expired`) e grupos de escrita concedidos (sem chamadas de rede).
+- [x] Rodar `uv run --extra dev pytest tests/test_channels.py` e `uv run --extra dev ruff check src/youtube_mcp/accounts.py tests/test_channels.py`.
+- [x] Commit: `feat: add multi-channel account store and lookup`
 
 ### 2. Integrar `contextvar` e robustez OAuth em `auth.py`
 
